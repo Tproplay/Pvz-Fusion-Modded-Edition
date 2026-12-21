@@ -1,27 +1,26 @@
 """
-Release Packaging Script for Plants vs. Zombies Fusion Modded Edition.
+Release Packaging Script for Plants vs. Zombies Fusion v4.2 Modded Edition.
 Creates distribution ZIP archives using standard Python libraries.
 
 Supports packaging:
-  1. Full Game Standalone (PvZ_Fusion_4.0.5_Modded_Full_v4.0.5.zip)
-  2. Mods & Framework Addon (PvZ_Fusion_4.0.5_Mods_Only_v4.0.5.zip)
-  3. Modular Multi-Part Packs (Part00 through Part08)
+  1. Full Game Standalone (PvZ_Fusion_4.2_Modded_Full_v4.2.zip)
+  2. Mods & Framework Addon (PvZ_Fusion_4.2_Mods_Only_v4.2.zip)
+  3. Modular Multi-Part Packs (Part00 through Part09)
 """
 
 import argparse
 import hashlib
 import os
-import shutil
 import sys
 import zipfile
 from pathlib import Path
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-PACKED_DIR = ROOT_DIR / "PvZ Fusion 4.0.5 Modded (Packed)"
+PACKED_DIR = ROOT_DIR / "Build" / "PvZ_Fusion_4.2_Modded_Full"
 DIST_DIR = ROOT_DIR / "dist"
 MODULAR_DIR = DIST_DIR / "modular"
-VERSION = "v4.0.5"
+VERSION = "v4.2"
 
 
 def compute_sha256(filepath: Path) -> str:
@@ -42,9 +41,9 @@ def zip_directory_contents(source_dir: Path, zip_file: zipfile.ZipFile, base_arc
 
 
 def pack_full():
-    print(f"\n[1/3] Packaging Standalone Full Game...")
+    print("\n[1/3] Packaging Standalone Full Game...")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    out_zip = DIST_DIR / f"PvZ_Fusion_4.0.5_Modded_Full_{VERSION}.zip"
+    out_zip = DIST_DIR / f"PvZ_Fusion_4.2_Modded_Full_{VERSION}.zip"
     if out_zip.exists():
         out_zip.unlink()
 
@@ -57,29 +56,24 @@ def pack_full():
 
 
 def pack_mods_only():
-    print(f"\n[2/3] Packaging Mods and Framework Addon...")
+    print("\n[2/3] Packaging Mods and Framework Addon...")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    out_zip = DIST_DIR / f"PvZ_Fusion_4.0.5_Mods_Only_{VERSION}.zip"
+    out_zip = DIST_DIR / f"PvZ_Fusion_4.2_Mods_Only_{VERSION}.zip"
     if out_zip.exists():
         out_zip.unlink()
 
-    installer = ROOT_DIR / "BepInExInstall.exe"
-    memory_aob = PACKED_DIR / "MemoryAOB.dll"
-
     with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        if installer.exists():
-            zf.write(installer, "BepInExInstall.exe")
-        if memory_aob.exists():
-            zf.write(memory_aob, "MemoryAOB.dll")
+        for root_file in ["winhttp.dll", "doorstop_config.ini", ".doorstop_version"]:
+            rf = PACKED_DIR / root_file
+            if rf.exists():
+                zf.write(rf, root_file)
 
-        # Include SkinLoader
-        skinloader = PACKED_DIR / "SkinLoader"
-        if skinloader.exists():
-            zip_directory_contents(skinloader, zf, "SkinLoader")
+        dotnet_dir = PACKED_DIR / "dotnet"
+        if dotnet_dir.exists():
+            zip_directory_contents(dotnet_dir, zf, "dotnet")
 
-        # Include BepInEx components
         bepinex_src = PACKED_DIR / "BepInEx"
-        for sub in ["config", "patchers", "core", "Mods - HengMing", "plugins"]:
+        for sub in ["config", "patchers", "core", "plugins"]:
             sub_path = bepinex_src / sub
             if sub_path.exists():
                 zip_directory_contents(sub_path, zf, f"BepInEx/{sub}")
@@ -90,43 +84,40 @@ def pack_mods_only():
 
 
 def pack_modular():
-    print(f"\n[3/3] Packaging Modular Multi-Part Packs...")
+    print("\n[3/3] Packaging Modular Multi-Part Packs...")
     MODULAR_DIR.mkdir(parents=True, exist_ok=True)
 
     plugins_dir = PACKED_DIR / "BepInEx" / "plugins"
     bepinex_dir = PACKED_DIR / "BepInEx"
-    installer = ROOT_DIR / "BepInExInstall.exe"
-    memory_aob = PACKED_DIR / "MemoryAOB.dll"
 
-    # Part 00: Prerequisites & Core
     p00_zip = MODULAR_DIR / "Part00_Prerequisites_And_Core.zip"
     with zipfile.ZipFile(p00_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        if installer.exists():
-            zf.write(installer, "BepInExInstall.exe")
-        if memory_aob.exists():
-            zf.write(memory_aob, "MemoryAOB.dll")
+        for root_file in ["winhttp.dll", "doorstop_config.ini", ".doorstop_version"]:
+            rf = PACKED_DIR / root_file
+            if rf.exists():
+                zf.write(rf, root_file)
         for sub in ["core", "patchers", "config"]:
             p = bepinex_dir / sub
             if p.exists():
                 zip_directory_contents(p, zf, f"BepInEx/{sub}")
-        # Core plugins
         for f in plugins_dir.glob("*.dll"):
             zf.write(f, f"BepInEx/plugins/{f.name}")
-        for folder in ["res", "XUnity.AutoTranslator", "Magnetar Data", "Magnetar Translation"]:
+        for folder in ["XUnity.AutoTranslator", "XUnity.ResourceRedirector", "Magnetar Data", "CustomSounds"]:
             p = plugins_dir / folder
             if p.exists():
                 zip_directory_contents(p, zf, f"BepInEx/plugins/{folder}")
     print(f"  [OK] Created {p00_zip.name}")
 
-    # Parts 01-07: Author Packs
     pack_map = {
-        "Part01_Wuxuan_Mengxi_Pack.zip": ["Mods - Wuxuan Mengxi"],
-        "Part02_Ultimate_Plant_Pack.zip": ["Mods - Ultimate Plant Pack"],
-        "Part03_Inf75_Pack.zip": ["Mods - Inf75"],
-        "Part04_HengMing_Pack.zip": ["Mods - HengMing"],
-        "Part05_Salmon_Pack.zip": ["Mods - Salmon"],
-        "Part06_Community_Packs.zip": ["Mods - Community", "Mods - Murong Guqing", "Mods - LikeFengzi", "Mods - Ttpersik"],
-        "Part07_Tproplay_Tools.zip": ["Mods - Tproplay"],
+        "Part01_Wuxuan_4.2_Pack.zip": ["Mods - Wuxuan 4.2"],
+        "Part02_Libra_4.2_Pack.zip": ["Mods - Libra 4.2"],
+        "Part03_Salmon_Pack.zip": ["Mods - Salmon 4.2", "salmon"],
+        "Part04_Murong_4.2_Pack.zip": ["Mods - Murong 4.2"],
+        "Part05_Inf75_4.2_Pack.zip": ["Mods - Inf75 4.2"],
+        "Part06_Loose_4.2_Pack.zip": ["Mods - 4.2 Loose"],
+        "Part07_Magnetar_4.2_Pack.zip": ["Mods - Magnetar 4.2"],
+        "Part08_Aurora_4.2_Pack.zip": ["Mods - Aurora 4.2"],
+        "Part09_Extras.zip": ["MoreGloves", "MoreShovels", "UltimateProtoBowling"],
     }
 
     for zip_name, mod_folders in pack_map.items():
@@ -136,28 +127,11 @@ def pack_modular():
                 folder_p = plugins_dir / mf
                 if folder_p.exists():
                     zip_directory_contents(folder_p, zf, f"BepInEx/plugins/{mf}")
-            # HengMing also includes BepInEx/Mods - HengMing
-            if "Mods - HengMing" in mod_folders:
-                hm_root = bepinex_dir / "Mods - HengMing"
-                if hm_root.exists():
-                    zip_directory_contents(hm_root, zf, "BepInEx/Mods - HengMing")
         print(f"  [OK] Created {out_p.name}")
-
-    # Part 08: Skin Packs
-    p08_zip = MODULAR_DIR / "Part08_Skin_Packs.zip"
-    with zipfile.ZipFile(p08_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        skinloader = PACKED_DIR / "SkinLoader"
-        if skinloader.exists():
-            zip_directory_contents(skinloader, zf, "SkinLoader")
-        for skin_f in ["skin", "MoreGloves", "MoreShovels"]:
-            p = plugins_dir / skin_f
-            if p.exists():
-                zip_directory_contents(p, zf, f"BepInEx/plugins/{skin_f}")
-    print(f"  [OK] Created {p08_zip.name}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Package PvZ Fusion Modded Edition releases.")
+    parser = argparse.ArgumentParser(description="Package PvZ Fusion v4.2 Modded Edition releases.")
     parser.add_argument("--full", action="store_true", help="Build standalone full game zip")
     parser.add_argument("--mods", action="store_true", help="Build mods only addon zip")
     parser.add_argument("--modular", action="store_true", help="Build modular multi-part zips")
