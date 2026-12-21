@@ -25,7 +25,7 @@ If you are installing mods **individually** from `Mods/plugins/`, install the re
 ## 3. Optional Components
 
 - **AutoTranslator (English translations):** Keep both `XUnity.AutoTranslator/` and `XUnity.ResourceRedirector/` inside `BepInEx/plugins/`, and copy `Other/Translation/` into `BepInEx/Translation/`.
-- **Prerequisite BepInEx Runtime:** Individual plugin DLLs require the v4.2 BepInEx core (`Part00_Prerequisites_And_Core.zip` in `Parted/`, which includes `Il2CppInterop-v1.5.3-pr299` and the patched `Il2CppInterop.HarmonySupport.dll`).
+- **Prerequisite BepInEx Runtime:** Individual plugin DLLs require the v4.2 BepInEx core (`Part00_Core_PvZF_ME_v4.2.zip` in `Parted/`, which includes `Il2CppInterop-v1.5.3-pr299` and the patched `Il2CppInterop.HarmonySupport.dll`).
 
 ## 4. Known Incompatible / Quarantined Mods (Do Not Add)
 

@@ -3,8 +3,8 @@ Release Packaging Script for Plants vs. Zombies Fusion v4.2 Modded Edition.
 Creates distribution ZIP archives using standard Python libraries.
 
 Supports packaging:
-  1. Full Game Standalone (PvZ_Fusion_4.2_Modded_Full_v4.2.zip)
-  2. Mods & Framework Addon (PvZ_Fusion_4.2_Mods_Only_v4.2.zip)
+  1. Full Game Standalone (PvZF_ME_v4.2.zip)
+  2. Mods & Framework Addon (PvZF_ME_v4.2_ModsOnly.zip)
   3. Modular Multi-Part Packs (Part00 through Part09)
 """
 
@@ -43,7 +43,7 @@ def zip_directory_contents(source_dir: Path, zip_file: zipfile.ZipFile, base_arc
 def pack_full():
     print("\n[1/3] Packaging Standalone Full Game...")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    out_zip = DIST_DIR / f"PvZ_Fusion_4.2_Modded_Full_{VERSION}.zip"
+    out_zip = DIST_DIR / f"PvZF_ME_{VERSION}.zip"
     if out_zip.exists():
         out_zip.unlink()
 
@@ -58,7 +58,7 @@ def pack_full():
 def pack_mods_only():
     print("\n[2/3] Packaging Mods and Framework Addon...")
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    out_zip = DIST_DIR / f"PvZ_Fusion_4.2_Mods_Only_{VERSION}.zip"
+    out_zip = DIST_DIR / f"PvZF_ME_{VERSION}_ModsOnly.zip"
     if out_zip.exists():
         out_zip.unlink()
 
@@ -90,7 +90,7 @@ def pack_modular():
     plugins_dir = PACKED_DIR / "BepInEx" / "plugins"
     bepinex_dir = PACKED_DIR / "BepInEx"
 
-    p00_zip = MODULAR_DIR / "Part00_Prerequisites_And_Core.zip"
+    p00_zip = MODULAR_DIR / f"Part00_Core_PvZF_ME_{VERSION}.zip"
     with zipfile.ZipFile(p00_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         for root_file in ["winhttp.dll", "doorstop_config.ini", ".doorstop_version"]:
             rf = PACKED_DIR / root_file
@@ -109,15 +109,15 @@ def pack_modular():
     print(f"  [OK] Created {p00_zip.name}")
 
     pack_map = {
-        "Part01_Wuxuan_4.2_Pack.zip": ["Mods - Wuxuan 4.2"],
-        "Part02_Libra_4.2_Pack.zip": ["Mods - Libra 4.2"],
-        "Part03_Salmon_Pack.zip": ["Mods - Salmon 4.2", "salmon"],
-        "Part04_Murong_4.2_Pack.zip": ["Mods - Murong 4.2"],
-        "Part05_Inf75_4.2_Pack.zip": ["Mods - Inf75 4.2"],
-        "Part06_Loose_4.2_Pack.zip": ["Mods - 4.2 Loose"],
-        "Part07_Magnetar_4.2_Pack.zip": ["Mods - Magnetar 4.2"],
-        "Part08_Aurora_4.2_Pack.zip": ["Mods - Aurora 4.2"],
-        "Part09_Extras.zip": ["MoreGloves", "MoreShovels", "UltimateProtoBowling"],
+        f"Part01_Wuxuan_PvZF_ME_{VERSION}.zip": ["Mods - Wuxuan 4.2"],
+        f"Part02_Libra_PvZF_ME_{VERSION}.zip": ["Mods - Libra 4.2"],
+        f"Part03_Salmon_PvZF_ME_{VERSION}.zip": ["Mods - Salmon 4.2", "salmon"],
+        f"Part04_Murong_PvZF_ME_{VERSION}.zip": ["Mods - Murong 4.2"],
+        f"Part05_Inf75_PvZF_ME_{VERSION}.zip": ["Mods - Inf75 4.2"],
+        f"Part06_Loose_PvZF_ME_{VERSION}.zip": ["Mods - 4.2 Loose"],
+        f"Part07_Magnetar_PvZF_ME_{VERSION}.zip": ["Mods - Magnetar 4.2"],
+        f"Part08_Aurora_PvZF_ME_{VERSION}.zip": ["Mods - Aurora 4.2"],
+        f"Part09_Extras_PvZF_ME_{VERSION}.zip": ["MoreGloves", "MoreShovels", "UltimateProtoBowling"],
     }
 
     for zip_name, mod_folders in pack_map.items():

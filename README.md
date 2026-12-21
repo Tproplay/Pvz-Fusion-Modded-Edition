@@ -84,24 +84,24 @@ All plugins live inside `BepInEx/plugins/` (full list in [Mods/MOD_LIST.md](Mods
 
 ## Download Options
 
-- **GitHub Release (`v4.2`)**: [Plants vs. Zombies Fusion Modded Edition v4.2](https://github.com/Tproplay/Pvz-Fusion-Modded-Edition/releases/tag/v4.2) *(contains `PvZ_Fusion_4.2_Mods_Only_v4.2.zip`)*
+- **GitHub Release (`v4.2`)**: [Plants vs. Zombies Fusion Modded Edition v4.2](https://github.com/Tproplay/Pvz-Fusion-Modded-Edition/releases/tag/v4.2) *(contains `PvZF_ME_v4.2_ModsOnly.zip`)*
 - **Google Drive `4.2` Folder**: [Google Drive v4.2 Folder](https://drive.google.com/drive/folders/1zlgjSYnnfhd4yaUj1VIq_MZfLca0zTPX)
 
 ### Packages
 
-1. **Standalone Full Game (`PvZ_Fusion_4.2_Modded_Full_v4.2.zip` — 2,495.83 MB)**
+1. **Standalone Full Game (`PvZF_ME_v4.2.zip` — 2,495.83 MB)**
    - Available on: **Google Drive** *(exceeds GitHub's 2 GiB release asset limit)*
    - Folder: [Full/](https://drive.google.com/drive/folders/19x9_wQ7qkZBX2v9vZYoWUQc7BeLe5nH9) | [Direct Download](https://drive.google.com/file/d/1rUb3vzwHwRcL302DPDdjurpHJbn_A5hj/view?usp=sharing)
    - SHA-256: `25f0200adb64fd7039b33254a2ebc4c2fe795ee77cbd9921188ad53acb75f7b2`
 
-2. **Mods Only Addon (`PvZ_Fusion_4.2_Mods_Only_v4.2.zip` — 1,977.73 MB)**
+2. **Mods Only Addon (`PvZF_ME_v4.2_ModsOnly.zip` — 1,977.73 MB)**
    - Available on: **GitHub Releases** and **Google Drive**
    - Direct Download: [Google Drive](https://drive.google.com/file/d/1jWq5zu7rH7c0I9V69uYpc29VDaQHSJ8b/view?usp=sharing)
    - SHA-256: `ef6a96bc3865c637e3d525b81f93a1280eebfbf78c78ecf103d055857038fdd6`
 
 3. **Modular Multi-Part Packs (Google Drive only)**
    - Folder: [Parted/](https://drive.google.com/drive/folders/1RbqAkoMAZUvlJ2AXzgFUsKg1foUlMxri)
-   - Includes `Part00_Prerequisites_And_Core.zip`, `Part01_Wuxuan_4.2_Part1of5.zip`–`Part5of5.zip` (~247 MB each), and `Part02`–`Part08`.
+   - Includes `Part00_Core_PvZF_ME_v4.2.zip`, `Part01_Wuxuan_PvZF_ME_v4.2_Part1of5.zip`–`Part5of5.zip` (~247 MB each), and `Part02`–`Part08` (`Part02_Libra_PvZF_ME_v4.2.zip`–`Part08_Aurora_PvZF_ME_v4.2.zip`).
 
 4. **Individual Mods & Dependencies**
    - Browse individual mod DLLs and zipped addons (`MagnetarClient-4.2.1-Bepinex-FULL.zip`, `XUnity.AutoTranslator.zip`) in [Google Drive `Mods/`](https://drive.google.com/drive/folders/1jXnOVpIF1mL7kHcmT7eo8aCcOFgy7xcR).
@@ -118,24 +118,24 @@ All plugins live inside `BepInEx/plugins/` (full list in [Mods/MOD_LIST.md](Mods
 See full instructions in [Other/INSTALLATION.md](Other/INSTALLATION.md).
 
 ### Option A: Standalone Full Game (Recommended)
-1. Download `PvZ_Fusion_4.2_Modded_Full_v4.2.zip` from Google Drive.
+1. Download `PvZF_ME_v4.2.zip` from Google Drive.
 2. Extract to a clean folder (avoid `Program Files` or OneDrive-synced paths).
 3. Run `PlantsVsZombiesRH.exe`.
 
 ### Option B: Mods Only (for vanilla PvZ Fusion v4.2)
-1. Download `PvZ_Fusion_4.2_Mods_Only_v4.2.zip` from GitHub Releases or Google Drive.
+1. Download `PvZF_ME_v4.2_ModsOnly.zip` from GitHub Releases or Google Drive.
 2. Extract directly into your vanilla PvZ Fusion v4.2 folder (overwrite when prompted).
 3. Optional: Copy `Other/Translation/` into `BepInEx/Translation/` for the merged English dictionary.
 4. Run `PlantsVsZombiesRH.exe`.
 
 ### Option C: Modular Multi-Part Packs
-1. **Required first:** Extract `Part00_Prerequisites_And_Core.zip` into your vanilla PvZ Fusion v4.2 folder.
-2. Extract whichever mod packs you want (`Part01_Wuxuan_4.2_Part1of5.zip`–`Part5of5.zip`, `Part02`–`Part08`) into the same folder.
+1. **Required first:** Extract `Part00_Core_PvZF_ME_v4.2.zip` into your vanilla PvZ Fusion v4.2 folder.
+2. Extract whichever mod packs you want (`Part01_Wuxuan_PvZF_ME_v4.2_Part1of5.zip`–`Part5of5.zip`, `Part02_Libra_PvZF_ME_v4.2.zip`–`Part08_Aurora_PvZF_ME_v4.2.zip`) into the same folder.
 3. Optional: Copy `Other/Translation/` into `BepInEx/Translation/`.
 4. Run `PlantsVsZombiesRH.exe`.
 
 ### Option D: Individual Mods
-1. Install `Part00_Prerequisites_And_Core.zip` first.
+1. Install `Part00_Core_PvZF_ME_v4.2.zip` first.
 2. Check [Mods/DEPENDENCIES.md](Mods/DEPENDENCIES.md) and install required core libraries (`MengxiLib.BepInEx.dll`, `CustomizeLib.BepInEx.dll`, `FusionPerfFix.dll`, etc.) alongside the mods you pick from Drive `4.2/Mods/plugins/`.
 3. For Magnetar Client, extract `MagnetarClient-4.2.1-Bepinex-FULL.zip` into your game folder so `Magnetar Data/` sits in `BepInEx/plugins/`.
 
@@ -143,7 +143,7 @@ See full instructions in [Other/INSTALLATION.md](Other/INSTALLATION.md).
 
 ## In-Game Controls and Usage
 
-- **Magnetar Client**: Press `F1` (or your configured hotkey) to open the mod menu.
+- **Magnetar Client**: Press `Right Shift` to open the mod menu.
 - **Simple Spawner**: Spawn custom plants and zombies on demand.
 - **Console Window**: A BepInEx console window opens on startup with `Fatal/Error/Warning/Message/Info` logging enabled.
 
