@@ -30,6 +30,9 @@ This repository and release suite provide a verified modpack for **v4.2** (`Plan
 ## Key Features
 
 - **550 Active Plugin DLLs**: Complete fusion trees spanning custom plants, zombies, bosses, bullets, and levels.
+- **Expanded Roster (vs. Vanilla v4.2)**:
+  - **Plants**: **1,340** *(+580 over vanilla's 760)*
+  - **Zombies**: **291** *(+48 over vanilla's 243)*
 - **Built-in Quality of Life Utilities**:
   - **Magnetar Client 4.2.1**: Custom mod menu, utilities, and debug toolset (`Magnetar Data/` pre-configured).
   - **Simple Spawner**: On-demand entity spawner for testing plants and zombies.

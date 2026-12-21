@@ -1,5 +1,7 @@
 # PvZ Fusion v4.2 Modded Edition - Installation Steps
 
+**Content vs. Vanilla v4.2:** **1,340 plants** *(+580 over vanilla's 760)* | **291 zombies** *(+48 over vanilla's 243)* | **550 active plugin DLLs**
+
 ## Downloads
 - **Google Drive `4.2` Folder:** https://drive.google.com/drive/folders/1zlgjSYnnfhd4yaUj1VIq_MZfLca0zTPX
 - **Standalone Full Game (`PvZF_ME_v4.2.zip`):** [Full/](https://drive.google.com/drive/folders/19x9_wQ7qkZBX2v9vZYoWUQc7BeLe5nH9) | [Direct Download](https://drive.google.com/file/d/1rUb3vzwHwRcL302DPDdjurpHJbn_A5hj/view?usp=sharing)
