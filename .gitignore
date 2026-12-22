@@ -27,6 +27,8 @@ build_release/
 
 # Game installations & builds (distributed via GitHub Releases & Google Drive)
 Build/
+Mods/4.2 Modded edition source/
+Mods/Projects/
 
 # Logs and temporary files
 *.log
