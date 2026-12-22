@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version tag (e.g. v4.2)"
+        description: "Release version tag (e.g. v4.2 or v4.2-dryrun)"
         required: true
         default: "v4.2"
         type: string
@@ -14,19 +14,19 @@ on:
         default: "https://github.com/Tproplay/Pvz-Fusion-Translation-Lite/releases/download/v4.2/PvZ-Fusion-4.2-English-PC.zip"
         type: string
       drive_root:
-        description: "rclone Drive root for this version (e.g. gdrive:4.2)"
+        description: "rclone Drive folder containing Mods/plugins"
         required: true
-        default: "gdrive:4.2"
+        default: "gdrive,root_folder_id=1zlgjSYnnfhd4yaUj1VIq_MZfLca0zTPX:"
+        type: string
+      drive_output_path:
+        description: "Optional override Drive folder for Releases/ & Modular/ (e.g. temp dry-run folder)"
+        required: false
+        default: ""
         type: string
       drive_framework_path:
         description: "rclone path for BepInEx framework + dotnet + interop"
         required: false
-        default: "gdrive:_build_inputs/4.2/framework"
-        type: string
-      wuxuan_parts:
-        description: "Split Part01_Wuxuan into N parts"
-        required: true
-        default: "5"
+        default: "gdrive,root_folder_id=1GfGVDFikdocDCFKJF8QF2nrpXoC7Eql8:"
         type: string
       build_full:
         description: "Build PvZF_ME_<version>.zip (Drive only; > 2 GB)"
@@ -44,10 +44,14 @@ on:
         description: "Upload built archives to Google Drive"
         type: boolean
         default: true
-      upload_github_release:
-        description: "Upload SHA256SUMS.txt & FusionPerfFix.dll to GitHub Release"
-        type: boolean
-        default: false
+      github_release_mode:
+        description: "GitHub Release upload mode"
+        type: choice
+        options:
+          - "none"
+          - "draft"
+          - "publish"
+        default: "draft"
 
 permissions:
   contents: write
@@ -63,6 +67,30 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Resolve Drive paths
+        run: |
+          join_rclone() {
+            local base="$1" sub="$2"
+            case "$base" in
+              *:|*/) echo "${base}${sub}" ;;
+              *)     echo "${base}/${sub}" ;;
+            esac
+          }
+
+          DRIVE_ROOT="${{ inputs.drive_root }}"
+          OUT_BASE="${{ inputs.drive_output_path }}"
+          if [ -z "$OUT_BASE" ]; then
+            OUT_BASE="$DRIVE_ROOT"
+          fi
+
+          echo "DRIVE_PLUGINS_PATH=$(join_rclone "$DRIVE_ROOT" "Mods/plugins")" >> "$GITHUB_ENV"
+          echo "DRIVE_RELEASES_PATH=$(join_rclone "$OUT_BASE" "Releases")" >> "$GITHUB_ENV"
+          echo "DRIVE_MODULAR_PATH=$(join_rclone "$OUT_BASE" "Modular")" >> "$GITHUB_ENV"
+
+          echo "Plugins:  $(join_rclone "$DRIVE_ROOT" "Mods/plugins")"
+          echo "Releases: $(join_rclone "$OUT_BASE" "Releases")"
+          echo "Modular:  $(join_rclone "$OUT_BASE" "Modular")"
 
       - name: Free unused runner disk space
         run: |
@@ -135,8 +163,8 @@ jobs:
       - name: Pull plugins from Google Drive
         run: |
           mkdir -p "$STAGE_DIR/BepInEx/plugins"
-          echo "Syncing plugins from ${{ inputs.drive_root }}/Mods/plugins..."
-          rclone copy "${{ inputs.drive_root }}/Mods/plugins" "$STAGE_DIR/BepInEx/plugins" \
+          echo "Syncing plugins from $DRIVE_PLUGINS_PATH..."
+          rclone copy "$DRIVE_PLUGINS_PATH" "$STAGE_DIR/BepInEx/plugins" \
             --transfers=8 \
             --checkers=16 \
             --stats=30s
@@ -171,7 +199,7 @@ jobs:
             --checksums "$CHECKSUMS_FILE"
 
           if [ "${{ inputs.upload_drive }}" = "true" ]; then
-            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}.zip" "${{ inputs.drive_root }}/Releases" \
+            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}.zip" "$DRIVE_RELEASES_PATH" \
               --drive-chunk-size=64M \
               --stats=30s
           fi
@@ -189,7 +217,7 @@ jobs:
             --checksums "$CHECKSUMS_FILE"
 
           if [ "${{ inputs.upload_drive }}" = "true" ]; then
-            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.zip" "${{ inputs.drive_root }}/Releases" \
+            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.zip" "$DRIVE_RELEASES_PATH" \
               --drive-chunk-size=64M \
               --stats=30s
           fi
@@ -202,13 +230,13 @@ jobs:
           python scripts/pack_release.py \
             --modular \
             --version "${{ inputs.version }}" \
-            --wuxuan-parts "${{ inputs.wuxuan_parts }}" \
+            --wuxuan-parts "5" \
             --input-dir "$STAGE_DIR" \
             --output-dir "$DIST_DIR" \
             --checksums "$CHECKSUMS_FILE"
 
           if [ "${{ inputs.upload_drive }}" = "true" ]; then
-            rclone copy "$DIST_DIR/modular" "${{ inputs.drive_root }}/Modular" \
+            rclone copy "$DIST_DIR/modular" "$DRIVE_MODULAR_PATH" \
               --transfers=4 \
               --drive-chunk-size=64M \
               --stats=30s
@@ -220,11 +248,11 @@ jobs:
         if: inputs.upload_drive
         run: |
           if [ -f "$CHECKSUMS_FILE" ]; then
-            rclone copy "$CHECKSUMS_FILE" "${{ inputs.drive_root }}/Releases"
+            rclone copy "$CHECKSUMS_FILE" "$DRIVE_RELEASES_PATH"
           fi
 
       - name: Upload small release assets to GitHub Release
-        if: inputs.upload_github_release
+        if: inputs.github_release_mode != 'none'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -240,9 +268,14 @@ jobs:
           if gh release view "${{ inputs.version }}" >/dev/null 2>&1; then
             gh release upload "${{ inputs.version }}" "${ASSETS[@]}" --clobber
           else
-            gh release create "${{ inputs.version }}" "${ASSETS[@]}" \
-              --title "PvZ Fusion Modded Edition ${{ inputs.version }}" \
+            CREATE_FLAGS=(
+              --title "PvZ Fusion Modded Edition ${{ inputs.version }}"
               --notes "Automated build artifacts. Download full and modular archives from Google Drive."
+            )
+            if [ "${{ inputs.github_release_mode }}" = "draft" ]; then
+              CREATE_FLAGS+=(--draft)
+            fi
+            gh release create "${{ inputs.version }}" "${ASSETS[@]}" "${CREATE_FLAGS[@]}"
           fi
 
       - name: Clean up rclone config
