@@ -4,6 +4,8 @@ A comprehensive, optimized, and fully organized modded distribution for **Plants
 
 This edition consolidates **550 active plugin DLLs** (community fusion plants, zombies, tools, and AutoTranslator support), structured into dedicated author folders with pre-applied stability patches, FPS optimizations, crash fixes, and merged English translations.
 
+**Community & Support:** [Join our Discord Server](https://discord.gg/mDeAWbfnKP)
+
 ---
 
 ## Table of Contents

@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AssemblyName>FusionPerfFix</AssemblyName>
-    <GameDir Condition="'$(GameDir)' == ''">..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">..\..\Build\Mod Test</GameDir>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="BepInEx.Core">

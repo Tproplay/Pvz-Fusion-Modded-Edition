@@ -26,8 +26,7 @@ dist/
 build_release/
 
 # Game installations & builds (distributed via GitHub Releases & Google Drive)
-PvZ Fusion 4.0.5 Modded (Packed)/
-PvZ Fusion 4.0.5 Modded (Testing)/
+Build/
 
 # Logs and temporary files
 *.log
