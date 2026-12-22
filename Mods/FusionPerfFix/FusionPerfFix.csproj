@@ -4,47 +4,48 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AssemblyName>FusionPerfFix</AssemblyName>
+    <GameDir Condition="'$(GameDir)' == ''">..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test</GameDir>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="BepInEx.Core">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\core\BepInEx.Core.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\core\BepInEx.Core.dll</HintPath>
     </Reference>
     <Reference Include="BepInEx.Unity.IL2CPP">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\core\BepInEx.Unity.IL2CPP.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll</HintPath>
     </Reference>
     <Reference Include="0Harmony">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\core\0Harmony.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath>
     </Reference>
     <Reference Include="Il2CppInterop.Runtime">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\core\Il2CppInterop.Runtime.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="Assembly-CSharp">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\interop\Assembly-CSharp.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\interop\Assembly-CSharp.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
     <Reference Include="Unity.TextMeshPro">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\interop\Unity.TextMeshPro.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\interop\Unity.TextMeshPro.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.UI">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\interop\UnityEngine.UI.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.UI.dll</HintPath>
     </Reference>
     <Reference Include="Il2Cppmscorlib">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
     </Reference>
     <Reference Include="CustomizeLib.BepInEx">
       <Private>false</Private>
-      <HintPath>..\..\Build\PvZ_Fusion_4.2_Modded_Full_Test\BepInEx\plugins\CustomizeLib.BepInEx.dll</HintPath>
+      <HintPath>$(GameDir)\BepInEx\plugins\CustomizeLib.BepInEx.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

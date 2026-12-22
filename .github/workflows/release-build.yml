@@ -1,0 +1,250 @@
+name: Build and Upload Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v4.2)"
+        required: true
+        default: "v4.2"
+        type: string
+      base_game_url:
+        description: "English base game PC zip URL"
+        required: true
+        default: "https://github.com/Tproplay/Pvz-Fusion-Translation-Lite/releases/download/v4.2/PvZ-Fusion-4.2-English-PC.zip"
+        type: string
+      drive_root:
+        description: "rclone Drive root for this version (e.g. gdrive:4.2)"
+        required: true
+        default: "gdrive:4.2"
+        type: string
+      drive_framework_path:
+        description: "rclone path for BepInEx framework + dotnet + interop"
+        required: false
+        default: "gdrive:_build_inputs/4.2/framework"
+        type: string
+      wuxuan_parts:
+        description: "Split Part01_Wuxuan into N parts"
+        required: true
+        default: "5"
+        type: string
+      build_full:
+        description: "Build PvZF_ME_<version>.zip (Drive only; > 2 GB)"
+        type: boolean
+        default: true
+      build_mods:
+        description: "Build PvZF_ME_<version>_ModsOnly.zip (Drive only; > 2 GB)"
+        type: boolean
+        default: true
+      build_modular:
+        description: "Build Part00-Part09 modular zips"
+        type: boolean
+        default: true
+      upload_drive:
+        description: "Upload built archives to Google Drive"
+        type: boolean
+        default: true
+      upload_github_release:
+        description: "Upload SHA256SUMS.txt & FusionPerfFix.dll to GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    env:
+      STAGE_DIR: ${{ runner.temp }}/pvzf_stage
+      DIST_DIR: ${{ runner.temp }}/pvzf_dist
+      CHECKSUMS_FILE: ${{ runner.temp }}/pvzf_dist/SHA256SUMS.txt
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free unused runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up .NET 6 SDK (for FusionPerfFix)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+
+      - name: Install rclone
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Configure rclone from secret
+        if: inputs.upload_drive || inputs.drive_framework_path != '' || inputs.drive_root != ''
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          if [ -z "$RCLONE_CONFIG_CONTENT" ]; then
+            echo "::error::RCLONE_CONFIG secret is not set. See repository setup instructions."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s\n' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+
+      - name: Download and extract English base game
+        run: |
+          mkdir -p "$STAGE_DIR" "$DIST_DIR"
+          BASE_ZIP="${RUNNER_TEMP}/base_game.zip"
+          EXTRACT_DIR="${RUNNER_TEMP}/base_extract"
+          mkdir -p "$EXTRACT_DIR"
+
+          echo "Downloading base game from ${{ inputs.base_game_url }}..."
+          curl -fL --retry 3 -o "$BASE_ZIP" "${{ inputs.base_game_url }}"
+          unzip -q "$BASE_ZIP" -d "$EXTRACT_DIR"
+          rm -f "$BASE_ZIP"
+
+          # Handle archives that wrap everything inside a single top-level folder
+          if [ -f "$EXTRACT_DIR/PlantsVsZombiesRH.exe" ]; then
+            mv "$EXTRACT_DIR"/* "$STAGE_DIR"/
+          else
+            SUBDIR=$(find "$EXTRACT_DIR" -maxdepth 2 -name "PlantsVsZombiesRH.exe" -printf "%h\n" | head -n 1)
+            if [ -z "$SUBDIR" ]; then
+              echo "::error::Could not locate PlantsVsZombiesRH.exe inside base game archive."
+              exit 1
+            fi
+            mv "$SUBDIR"/* "$STAGE_DIR"/
+          fi
+          rm -rf "$EXTRACT_DIR"
+          ls -la "$STAGE_DIR"
+
+      - name: Pull BepInEx framework from Google Drive (if configured)
+        if: inputs.drive_framework_path != ''
+        run: |
+          echo "Syncing framework from ${{ inputs.drive_framework_path }}..."
+          rclone copy "${{ inputs.drive_framework_path }}" "$STAGE_DIR" \
+            --transfers=4 \
+            --checkers=8 \
+            --stats=30s
+
+      - name: Pull plugins from Google Drive
+        run: |
+          mkdir -p "$STAGE_DIR/BepInEx/plugins"
+          echo "Syncing plugins from ${{ inputs.drive_root }}/Mods/plugins..."
+          rclone copy "${{ inputs.drive_root }}/Mods/plugins" "$STAGE_DIR/BepInEx/plugins" \
+            --transfers=8 \
+            --checkers=16 \
+            --stats=30s
+
+      - name: Overlay repository translations
+        run: |
+          if [ -d "Other/Translation" ]; then
+            mkdir -p "$STAGE_DIR/BepInEx/Translation"
+            cp -r Other/Translation/* "$STAGE_DIR/BepInEx/Translation/"
+          fi
+
+      - name: Build FusionPerfFix (when interop DLLs are available)
+        run: |
+          if [ -f "$STAGE_DIR/BepInEx/interop/Assembly-CSharp.dll" ] && [ -f "$STAGE_DIR/BepInEx/plugins/CustomizeLib.BepInEx.dll" ]; then
+            dotnet build Mods/FusionPerfFix/FusionPerfFix.csproj \
+              -c Release \
+              -p:GameDir="$STAGE_DIR"
+            cp Mods/FusionPerfFix/bin/Release/net6.0/FusionPerfFix.dll "$STAGE_DIR/BepInEx/plugins/FusionPerfFix.dll"
+            cp Mods/FusionPerfFix/bin/Release/net6.0/FusionPerfFix.dll "$DIST_DIR/FusionPerfFix.dll"
+          else
+            echo "::warning::Skipping FusionPerfFix build (missing BepInEx/interop/Assembly-CSharp.dll or CustomizeLib.BepInEx.dll)."
+          fi
+
+      - name: Pack and upload Full standalone zip
+        if: inputs.build_full
+        run: |
+          python scripts/pack_release.py \
+            --full \
+            --version "${{ inputs.version }}" \
+            --input-dir "$STAGE_DIR" \
+            --output-dir "$DIST_DIR" \
+            --checksums "$CHECKSUMS_FILE"
+
+          if [ "${{ inputs.upload_drive }}" = "true" ]; then
+            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}.zip" "${{ inputs.drive_root }}/Releases" \
+              --drive-chunk-size=64M \
+              --stats=30s
+          fi
+          rm -f "$DIST_DIR/PvZF_ME_${{ inputs.version }}.zip"
+          df -h
+
+      - name: Pack and upload ModsOnly zip
+        if: inputs.build_mods
+        run: |
+          python scripts/pack_release.py \
+            --mods \
+            --version "${{ inputs.version }}" \
+            --input-dir "$STAGE_DIR" \
+            --output-dir "$DIST_DIR" \
+            --checksums "$CHECKSUMS_FILE"
+
+          if [ "${{ inputs.upload_drive }}" = "true" ]; then
+            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.zip" "${{ inputs.drive_root }}/Releases" \
+              --drive-chunk-size=64M \
+              --stats=30s
+          fi
+          rm -f "$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.zip"
+          df -h
+
+      - name: Pack and upload Modular parts
+        if: inputs.build_modular
+        run: |
+          python scripts/pack_release.py \
+            --modular \
+            --version "${{ inputs.version }}" \
+            --wuxuan-parts "${{ inputs.wuxuan_parts }}" \
+            --input-dir "$STAGE_DIR" \
+            --output-dir "$DIST_DIR" \
+            --checksums "$CHECKSUMS_FILE"
+
+          if [ "${{ inputs.upload_drive }}" = "true" ]; then
+            rclone copy "$DIST_DIR/modular" "${{ inputs.drive_root }}/Modular" \
+              --transfers=4 \
+              --drive-chunk-size=64M \
+              --stats=30s
+          fi
+          rm -rf "$DIST_DIR/modular"
+          df -h
+
+      - name: Upload SHA256SUMS.txt to Google Drive
+        if: inputs.upload_drive
+        run: |
+          if [ -f "$CHECKSUMS_FILE" ]; then
+            rclone copy "$CHECKSUMS_FILE" "${{ inputs.drive_root }}/Releases"
+          fi
+
+      - name: Upload small release assets to GitHub Release
+        if: inputs.upload_github_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSETS=()
+          [ -f "$CHECKSUMS_FILE" ] && ASSETS+=("$CHECKSUMS_FILE")
+          [ -f "$DIST_DIR/FusionPerfFix.dll" ] && ASSETS+=("$DIST_DIR/FusionPerfFix.dll")
+
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "No assets to upload."
+            exit 0
+          fi
+
+          if gh release view "${{ inputs.version }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.version }}" "${ASSETS[@]}" --clobber
+          else
+            gh release create "${{ inputs.version }}" "${ASSETS[@]}" \
+              --title "PvZ Fusion Modded Edition ${{ inputs.version }}" \
+              --notes "Automated build artifacts. Download full and modular archives from Google Drive."
+          fi
+
+      - name: Clean up rclone config
+        if: always()
+        run: rm -f "$HOME/.config/rclone/rclone.conf"
