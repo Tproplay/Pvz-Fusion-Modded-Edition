@@ -59,16 +59,12 @@ permissions:
 jobs:
   build-and-upload:
     runs-on: ubuntu-latest
-    env:
-      STAGE_DIR: ${{ runner.temp }}/pvzf_stage
-      DIST_DIR: ${{ runner.temp }}/pvzf_dist
-      CHECKSUMS_FILE: ${{ runner.temp }}/pvzf_dist/SHA256SUMS.txt
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve Drive paths
+      - name: Resolve paths
         run: |
           join_rclone() {
             local base="$1" sub="$2"
@@ -77,6 +73,10 @@ jobs:
               *)     echo "${base}/${sub}" ;;
             esac
           }
+
+          echo "STAGE_DIR=${RUNNER_TEMP}/pvzf_stage" >> "$GITHUB_ENV"
+          echo "DIST_DIR=${RUNNER_TEMP}/pvzf_dist" >> "$GITHUB_ENV"
+          echo "CHECKSUMS_FILE=${RUNNER_TEMP}/pvzf_dist/SHA256SUMS.txt" >> "$GITHUB_ENV"
 
           DRIVE_ROOT="${{ inputs.drive_root }}"
           OUT_BASE="${{ inputs.drive_output_path }}"
