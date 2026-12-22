@@ -16,7 +16,7 @@ on:
       drive_root:
         description: "rclone Drive folder containing Mods/plugins"
         required: true
-        default: "gdrive,root_folder_id=1zlgjSYnnfhd4yaUj1VIq_MZfLca0zTPX:"
+        default: "gdrive,root_folder_id=1GfGVDFikdocDCFKJF8QF2nrpXoC7Eql8:"
         type: string
       drive_output_path:
         description: "Optional override Drive folder for Releases/ & Modular/ (e.g. temp dry-run folder)"
@@ -156,6 +156,10 @@ jobs:
         run: |
           echo "Syncing framework from ${{ inputs.drive_framework_path }}..."
           rclone copy "${{ inputs.drive_framework_path }}" "$STAGE_DIR" \
+            --exclude "/Mods/**" \
+            --exclude "/Releases/**" \
+            --exclude "/Modular/**" \
+            --exclude "/_dryrun_test/**" \
             --transfers=4 \
             --checkers=8 \
             --stats=30s
