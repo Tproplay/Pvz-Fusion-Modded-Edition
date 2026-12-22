@@ -169,6 +169,7 @@ jobs:
           mkdir -p "$STAGE_DIR/BepInEx/plugins"
           echo "Syncing plugins from $DRIVE_PLUGINS_PATH..."
           rclone copy "$DRIVE_PLUGINS_PATH" "$STAGE_DIR/BepInEx/plugins" \
+            --drive-acknowledge-abuse \
             --transfers=8 \
             --checkers=16 \
             --stats=30s
