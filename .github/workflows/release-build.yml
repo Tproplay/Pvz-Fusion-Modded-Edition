@@ -159,6 +159,8 @@ jobs:
 
       - name: Pull BepInEx framework from Google Drive (if configured)
         if: inputs.drive_framework_path != ''
+        env:
+          PW: ${{ inputs.archive_password }}
         run: |
           echo "Syncing framework from ${{ inputs.drive_framework_path }}..."
           rclone copy "${{ inputs.drive_framework_path }}" "$STAGE_DIR" \
@@ -170,15 +172,34 @@ jobs:
             --checkers=8 \
             --stats=30s
 
+          for arc in BepInEx.7z dotnet.7z; do
+            if [ -f "$STAGE_DIR/$arc" ]; then
+              echo "Extracting encrypted $arc..."
+              7z x -y "-p${PW}" "$STAGE_DIR/$arc" -o"$STAGE_DIR" >/dev/null
+              rm -f "$STAGE_DIR/$arc"
+            fi
+          done
+
       - name: Pull plugins from Google Drive
+        env:
+          PW: ${{ inputs.archive_password }}
         run: |
-          mkdir -p "$STAGE_DIR/BepInEx/plugins"
+          PLUGINS_STAGE="$STAGE_DIR/BepInEx/plugins"
+          mkdir -p "$PLUGINS_STAGE"
           echo "Syncing plugins from $DRIVE_PLUGINS_PATH..."
-          rclone copy "$DRIVE_PLUGINS_PATH" "$STAGE_DIR/BepInEx/plugins" \
+          rclone copy "$DRIVE_PLUGINS_PATH" "$PLUGINS_STAGE" \
             --drive-acknowledge-abuse \
             --transfers=8 \
             --checkers=16 \
             --stats=30s
+
+          shopt -s nullglob
+          for arc in "$PLUGINS_STAGE"/*.7z; do
+            echo "Extracting encrypted $(basename "$arc")..."
+            7z x -y "-p${PW}" "$arc" -o"$PLUGINS_STAGE" >/dev/null
+            rm -f "$arc"
+          done
+          shopt -u nullglob
 
       - name: Overlay repository translations
         run: |
