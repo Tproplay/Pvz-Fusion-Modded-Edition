@@ -1,0 +1,134 @@
+name: Split Wuxuan Plugins (Temporary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "Number of balanced standalone .7z parts (~185 MB each at 7 parts)"
+        required: true
+        default: "7"
+        type: string
+      archive_password:
+        description: "Password for header-encrypted .7z archives"
+        required: true
+        default: "Tproplay"
+        type: string
+      source_file:
+        description: "rclone path to source Mods - Wuxuan 4.2.7z"
+        required: true
+        default: "gdrive,root_folder_id=1GfGVDFikdocDCFKJF8QF2nrpXoC7Eql8:Mods/plugins/Mods - Wuxuan 4.2.7z"
+        type: string
+      dest_folder:
+        description: "rclone destination folder (v4.2/Mods/plugins)"
+        required: true
+        default: "gdrive,root_folder_id=1HX3WEswTVVxTPZo5gJgJbh6alI0WaybZ:"
+        type: string
+
+jobs:
+  split-wuxuan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Free unused runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install rclone and 7z
+        run: |
+          command -v 7z >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full)
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Configure rclone from secret
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          if [ -z "$RCLONE_CONFIG_CONTENT" ]; then
+            echo "::error::RCLONE_CONFIG secret is not set."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s\n' "$RCLONE_CONFIG_CONTENT" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+
+      - name: Download, split into standalone .7z parts, and upload
+        env:
+          PW: ${{ inputs.archive_password }}
+          PARTS: ${{ inputs.parts }}
+          SRC: ${{ inputs.source_file }}
+          DEST: ${{ inputs.dest_folder }}
+        run: |
+          WORK="${RUNNER_TEMP}/wuxuan_split"
+          SRC_DIR="$WORK/src"
+          OUT_DIR="$WORK/out"
+          mkdir -p "$SRC_DIR" "$OUT_DIR"
+
+          echo "Downloading $SRC..."
+          rclone copyto "$SRC" "$WORK/wuxuan.7z" --drive-chunk-size=64M --stats=30s
+
+          echo "Extracting..."
+          7z x -y "-p${PW}" "$WORK/wuxuan.7z" -o"$SRC_DIR" >/dev/null
+          rm -f "$WORK/wuxuan.7z"
+
+          python3 - <<'EOF'
+          import os, subprocess, tempfile
+          from pathlib import Path
+
+          parts = int(os.environ["PARTS"])
+          pw = os.environ["PW"]
+          src_dir = Path(os.environ["RUNNER_TEMP"]) / "wuxuan_split" / "src"
+          out_dir = Path(os.environ["RUNNER_TEMP"]) / "wuxuan_split" / "out"
+
+          files = []
+          for p in src_dir.rglob("*"):
+              if p.is_file():
+                  rel = p.relative_to(src_dir).as_posix()
+                  files.append((p.stat().st_size, rel))
+
+          files.sort(key=lambda x: x[0], reverse=True)
+          buckets = [[] for _ in range(parts)]
+          sizes = [0] * parts
+
+          for sz, rel in files:
+              idx = min(range(parts), key=lambda i: sizes[i])
+              buckets[idx].append(rel)
+              sizes[idx] += sz
+
+          print(f"Split {len(files)} files into {parts} balanced parts:")
+          for i, (rels, uncomp) in enumerate(zip(buckets, sizes), start=1):
+              if not rels:
+                  continue
+              out_path = out_dir / f"Mods - Wuxuan 4.2 - Part{i:02d}.7z"
+              with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False, suffix=".lst") as tf:
+                  for r in rels:
+                      tf.write(r + "\n")
+                  listfile = tf.name
+              try:
+                  cmd = [
+                      "7z", "a", "-t7z", "-mhe=on", f"-p{pw}", "-mx=5",
+                      str(out_path), f"@{listfile}"
+                  ]
+                  subprocess.run(cmd, cwd=src_dir, check=True, stdout=subprocess.DEVNULL)
+              finally:
+                  Path(listfile).unlink(missing_ok=True)
+              comp_mb = out_path.stat().st_size / (1024 * 1024)
+              uncomp_mb = uncomp / (1024 * 1024)
+              print(f"  Part{i:02d}: {len(rels):4d} files | {uncomp_mb:6.1f} MB raw -> {comp_mb:6.1f} MB .7z")
+          EOF
+
+          echo "Uploading split parts to $DEST..."
+          rclone copy "$OUT_DIR" "$DEST" \
+            --transfers=4 \
+            --drive-chunk-size=64M \
+            --stats=30s
+
+          ls -lh "$OUT_DIR"
+
+      - name: Clean up rclone config
+        if: always()
+        run: rm -f "$HOME/.config/rclone/rclone.conf"

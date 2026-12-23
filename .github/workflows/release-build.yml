@@ -14,19 +14,19 @@ on:
         default: "https://github.com/Tproplay/Pvz-Fusion-Translation-Lite/releases/download/v4.2/PvZ-Fusion-4.2-English-PC.zip"
         type: string
       drive_root:
-        description: "rclone Drive folder containing Mods/plugins"
+        description: "rclone Drive folder for version (contains Full/, Parted/, Mods/plugins/)"
         required: true
-        default: "gdrive,root_folder_id=1GfGVDFikdocDCFKJF8QF2nrpXoC7Eql8:"
+        default: "gdrive,root_folder_id=1dHwVbkulaSdz0pGVqTo8-CfVOau9v7cn:"
         type: string
       drive_output_path:
-        description: "Optional override Drive folder for Releases/ & Modular/ (e.g. temp dry-run folder)"
+        description: "Optional override Drive folder for Full/ & Parted/ (e.g. temp dry-run folder)"
         required: false
         default: ""
         type: string
       drive_framework_path:
         description: "rclone path for BepInEx framework + dotnet + interop"
         required: false
-        default: "gdrive,root_folder_id=1GfGVDFikdocDCFKJF8QF2nrpXoC7Eql8:"
+        default: "gdrive,root_folder_id=1nZEzOh8gStqJJguVeO4ZdQRiW2NJOA_1:"
         type: string
       build_full:
         description: "Build PvZF_ME_<version>.zip (Drive only; > 2 GB)"
@@ -90,12 +90,12 @@ jobs:
           fi
 
           echo "DRIVE_PLUGINS_PATH=$(join_rclone "$DRIVE_ROOT" "Mods/plugins")" >> "$GITHUB_ENV"
-          echo "DRIVE_RELEASES_PATH=$(join_rclone "$OUT_BASE" "Releases")" >> "$GITHUB_ENV"
-          echo "DRIVE_MODULAR_PATH=$(join_rclone "$OUT_BASE" "Modular")" >> "$GITHUB_ENV"
+          echo "DRIVE_RELEASES_PATH=$(join_rclone "$OUT_BASE" "Full")" >> "$GITHUB_ENV"
+          echo "DRIVE_MODULAR_PATH=$(join_rclone "$OUT_BASE" "Parted")" >> "$GITHUB_ENV"
 
-          echo "Plugins:  $(join_rclone "$DRIVE_ROOT" "Mods/plugins")"
-          echo "Releases: $(join_rclone "$OUT_BASE" "Releases")"
-          echo "Modular:  $(join_rclone "$OUT_BASE" "Modular")"
+          echo "Plugins: $(join_rclone "$DRIVE_ROOT" "Mods/plugins")"
+          echo "Full:    $(join_rclone "$OUT_BASE" "Full")"
+          echo "Parted:  $(join_rclone "$OUT_BASE" "Parted")"
 
       - name: Free unused runner disk space
         run: |
@@ -165,6 +165,9 @@ jobs:
           echo "Syncing framework from ${{ inputs.drive_framework_path }}..."
           rclone copy "${{ inputs.drive_framework_path }}" "$STAGE_DIR" \
             --exclude "/Mods/**" \
+            --exclude "/Full/**" \
+            --exclude "/Parted/**" \
+            --exclude "/_build_inputs/**" \
             --exclude "/Releases/**" \
             --exclude "/Modular/**" \
             --exclude "/_dryrun_test/**" \
