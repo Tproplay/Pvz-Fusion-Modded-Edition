@@ -107,6 +107,7 @@ All plugins live inside `BepInEx/plugins/` (full list in [Mods/MOD_LIST.md](Mods
 3. **Modular Multi-Part Packs (Google Drive only)**
    - Folder: [Parted/](https://drive.google.com/drive/folders/1RbqAkoMAZUvlJ2AXzgFUsKg1foUlMxri)
    - Includes `Part00_Core_PvZF_ME_v4.2.zip`, `Part01_Wuxuan_PvZF_ME_v4.2_Part1of5.zip`–`Part5of5.zip` (~247 MB each), and `Part02`–`Part08` (`Part02_Libra_PvZF_ME_v4.2.zip`–`Part08_Aurora_PvZF_ME_v4.2.zip`).
+   - **Archive Password (`.7z` parts only):** `Part03_Salmon` and `Part06_Loose` are password-protected `.7z` archives to avoid Google Drive false-positive flags — extract with 7-Zip using password **`Tproplay`**.
 
 4. **Individual Mods & Dependencies**
    - Browse individual mod DLLs and zipped addons (`MagnetarClient-4.2.1-Bepinex-FULL.zip`, `XUnity.AutoTranslator.zip`) in [Google Drive `Mods/`](https://drive.google.com/drive/folders/1jXnOVpIF1mL7kHcmT7eo8aCcOFgy7xcR).
@@ -136,6 +137,7 @@ See full instructions in [Other/INSTALLATION.md](Other/INSTALLATION.md).
 ### Option C: Modular Multi-Part Packs
 1. **Required first:** Extract `Part00_Core_PvZF_ME_v4.2.zip` into your vanilla PvZ Fusion v4.2 folder.
 2. Extract whichever mod packs you want (`Part01_Wuxuan_PvZF_ME_v4.2_Part1of5.zip`–`Part5of5.zip`, `Part02_Libra_PvZF_ME_v4.2.zip`–`Part08_Aurora_PvZF_ME_v4.2.zip`) into the same folder.
+   - Note: `Part03_Salmon` and `Part06_Loose` `.7z` archives use password **`Tproplay`**.
 3. Optional: Copy `Other/Translation/` into `BepInEx/Translation/`.
 4. Run `PlantsVsZombiesRH.exe`.
 

@@ -44,6 +44,11 @@ on:
         description: "Upload built archives to Google Drive"
         type: boolean
         default: true
+      archive_password:
+        description: "Password for header-encrypted .7z archives (Part03_Salmon, Part06_Loose); leave empty to disable"
+        required: false
+        default: "Tproplay"
+        type: string
       github_release_mode:
         description: "GitHub Release upload mode"
         type: choice
@@ -107,8 +112,9 @@ jobs:
         with:
           dotnet-version: "6.0.x"
 
-      - name: Install rclone
+      - name: Install rclone and 7z
         run: |
+          command -v 7z >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full)
           curl -fsSL https://rclone.org/install.sh | sudo bash
           rclone version
 
@@ -232,13 +238,18 @@ jobs:
       - name: Pack and upload Modular parts
         if: inputs.build_modular
         run: |
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.archive_password }}" ]; then
+            EXTRA_ARGS+=(--encrypt-password "${{ inputs.archive_password }}")
+          fi
           python scripts/pack_release.py \
             --modular \
             --version "${{ inputs.version }}" \
             --wuxuan-parts "5" \
             --input-dir "$STAGE_DIR" \
             --output-dir "$DIST_DIR" \
-            --checksums "$CHECKSUMS_FILE"
+            --checksums "$CHECKSUMS_FILE" \
+            "${EXTRA_ARGS[@]}"
 
           if [ "${{ inputs.upload_drive }}" = "true" ]; then
             rclone copy "$DIST_DIR/modular" "$DRIVE_MODULAR_PATH" \

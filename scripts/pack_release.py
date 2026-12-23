@@ -11,7 +11,10 @@ Supports packaging:
 import argparse
 import hashlib
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -21,6 +24,7 @@ DEFAULT_PACKED_DIR = ROOT_DIR / "Build" / "PvZ_Fusion_4.2_Modded_Full"
 DEFAULT_DIST_DIR = ROOT_DIR / "dist"
 DEFAULT_VERSION = "v4.2"
 EXCLUDED_TOP_LEVEL_DIRS = {"exported_parts"}
+DEFAULT_ENCRYPT_PREFIXES = ("Part03_Salmon", "Part06_Loose")
 
 
 def compute_sha256(filepath: Path) -> str:
@@ -152,12 +156,54 @@ def pack_wuxuan_split(
         print(f"  [OK] Created {out_p.name} ({bucket_sizes[i - 1] / (1024 * 1024):.2f} MB uncompressed)")
 
 
+def create_encrypted_7z_from_folders(
+    out_7z: Path,
+    plugins_dir: Path,
+    folders: list[Path],
+    password: str,
+):
+    """Create a header-encrypted .7z archive preserving BepInEx/plugins/<folder>/... paths."""
+    seven_z = shutil.which("7z") or shutil.which("7zz") or shutil.which("7za")
+    if not seven_z:
+        raise RuntimeError("7z binary not found on PATH; install p7zip-full / 7-Zip to create encrypted archives.")
+
+    if out_7z.exists():
+        out_7z.unlink()
+
+    with tempfile.TemporaryDirectory(prefix="pvzf_enc_") as tmp:
+        stage_plugins = Path(tmp) / "BepInEx" / "plugins"
+        stage_plugins.mkdir(parents=True, exist_ok=True)
+        for folder_p in folders:
+            dest = stage_plugins / folder_p.name
+            shutil.copytree(
+                folder_p,
+                dest,
+                ignore=shutil.ignore_patterns("*.log"),
+            )
+
+        cmd = [
+            seven_z,
+            "a",
+            "-t7z",
+            "-mhe=on",
+            f"-p{password}",
+            "-mx=5",
+            str(out_7z.resolve()),
+            "BepInEx",
+        ]
+        result = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise RuntimeError(f"7z failed ({result.returncode}): {result.stderr or result.stdout}")
+
+
 def pack_modular(
     packed_dir: Path,
     dist_dir: Path,
     version: str,
     wuxuan_parts: int,
     checksum_path: Path | None,
+    encrypt_password: str | None = None,
+    encrypt_prefixes: tuple[str, ...] = DEFAULT_ENCRYPT_PREFIXES,
 ):
     print("\n[3/3] Packaging Modular Multi-Part Packs...")
     modular_dir = dist_dir / "modular"
@@ -203,12 +249,19 @@ def pack_modular(
         if not existing_folders:
             print(f"  [SKIP] {zip_name} (no matching folders)")
             continue
-        out_p = modular_dir / zip_name
-        with zipfile.ZipFile(out_p, "w", zipfile.ZIP_DEFLATED) as zf:
-            for folder_p in existing_folders:
-                zip_directory_contents(folder_p, zf, f"BepInEx/plugins/{folder_p.name}")
-        record_checksum(checksum_path, out_p, compute_sha256(out_p))
-        print(f"  [OK] Created {out_p.name}")
+        should_encrypt = bool(encrypt_password) and zip_name.startswith(encrypt_prefixes)
+        if should_encrypt:
+            out_p = modular_dir / Path(zip_name).with_suffix(".7z").name
+            create_encrypted_7z_from_folders(out_p, plugins_dir, existing_folders, encrypt_password)
+            record_checksum(checksum_path, out_p, compute_sha256(out_p))
+            print(f"  [OK] Created {out_p.name} (encrypted .7z, -mhe=on)")
+        else:
+            out_p = modular_dir / zip_name
+            with zipfile.ZipFile(out_p, "w", zipfile.ZIP_DEFLATED) as zf:
+                for folder_p in existing_folders:
+                    zip_directory_contents(folder_p, zf, f"BepInEx/plugins/{folder_p.name}")
+            record_checksum(checksum_path, out_p, compute_sha256(out_p))
+            print(f"  [OK] Created {out_p.name}")
 
 
 def main():
@@ -222,7 +275,19 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_DIST_DIR, help="Path to output dist folder")
     parser.add_argument("--wuxuan-parts", type=int, default=5, help="Split Wuxuan pack into N parts (default: 5)")
     parser.add_argument("--checksums", type=Path, default=None, help="Append SHA-256 checksums to this file")
+    parser.add_argument(
+        "--encrypt-password",
+        default=None,
+        help="Password for header-encrypted .7z archives of flagged modular parts (e.g. pvzf)",
+    )
+    parser.add_argument(
+        "--encrypt-parts",
+        default=",".join(DEFAULT_ENCRYPT_PREFIXES),
+        help="Comma-separated modular zip prefixes to encrypt when --encrypt-password is set",
+    )
     args = parser.parse_args()
+
+    encrypt_prefixes = tuple(p.strip() for p in args.encrypt_parts.split(",") if p.strip())
 
     if not any([args.full, args.mods, args.modular, args.all]):
         parser.print_help()
@@ -237,7 +302,15 @@ def main():
     if args.all or args.mods:
         pack_mods_only(args.input_dir, args.output_dir, args.version, args.checksums)
     if args.all or args.modular:
-        pack_modular(args.input_dir, args.output_dir, args.version, args.wuxuan_parts, args.checksums)
+        pack_modular(
+            args.input_dir,
+            args.output_dir,
+            args.version,
+            args.wuxuan_parts,
+            args.checksums,
+            encrypt_password=args.encrypt_password,
+            encrypt_prefixes=encrypt_prefixes,
+        )
 
     print("\n[DONE] Packaging complete.")
 
