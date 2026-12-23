@@ -72,7 +72,7 @@ All plugins live inside `BepInEx/plugins/` (full list in [Mods/MOD_LIST.md](Mods
 
 1. **Harmony / Dobby Detour Batching (`Il2CppInterop.HarmonySupport.dll`)**:
    - Uses a single Dobby hook per native target address with deferred end-of-chainloader batching, dramatically cutting boot time across 550 DLLs.
-2. **`FusionPerfFix.dll` ([source](Mods/FusionPerfFix/))**:
+2. **`FusionPerfFix.dll` ([source](Mods/Projects/FusionPerfFix/))**:
    - Throttles/gates `DarkOliveGatling` background polling (**100 → 600 FPS**).
    - Restores missing Almanac titles/descriptions for custom plants whose text fell back to blank or ID placeholders.
    - Adds a `Priority.Last` safety guard on `Zombie.TakeDamage` for Ghostly Messenger (ID 5001) after `Chongqi` calls `Die(2)`.
@@ -91,6 +91,7 @@ All plugins live inside `BepInEx/plugins/` (full list in [Mods/MOD_LIST.md](Mods
 
 - **GitHub Release (`v4.2`)**: [Plants vs. Zombies Fusion Modded Edition v4.2](https://github.com/Tproplay/Pvz-Fusion-Modded-Edition/releases/tag/v4.2) *(contains `PvZF_ME_v4.2_ModsOnly.zip`)*
 - **Google Drive `4.2` Folder**: [Google Drive v4.2 Folder](https://drive.google.com/drive/folders/1zlgjSYnnfhd4yaUj1VIq_MZfLca0zTPX)
+- **Archive Password (all Google Drive `.7z` archives):** **`Tproplay`** *(header-encrypted with 7-Zip to prevent Google Drive false-positive flags)*
 
 ### Packages
 
@@ -107,7 +108,7 @@ All plugins live inside `BepInEx/plugins/` (full list in [Mods/MOD_LIST.md](Mods
 3. **Modular Multi-Part Packs (Google Drive only)**
    - Folder: [Parted/](https://drive.google.com/drive/folders/1RbqAkoMAZUvlJ2AXzgFUsKg1foUlMxri)
    - Includes `Part00_Core_PvZF_ME_v4.2.zip`, `Part01_Wuxuan_PvZF_ME_v4.2_Part1of5.zip`–`Part5of5.zip` (~247 MB each), and `Part02`–`Part08` (`Part02_Libra_PvZF_ME_v4.2.zip`–`Part08_Aurora_PvZF_ME_v4.2.zip`).
-   - **Archive Password (`.7z` parts only):** `Part03_Salmon` and `Part06_Loose` are password-protected `.7z` archives to avoid Google Drive false-positive flags — extract with 7-Zip using password **`Tproplay`**.
+   - **Archive Password:** All `.7z` archives uploaded to Google Drive use password **`Tproplay`** (extract with 7-Zip).
 
 4. **Individual Mods & Dependencies**
    - Browse individual mod DLLs and zipped addons (`MagnetarClient-4.2.1-Bepinex-FULL.zip`, `XUnity.AutoTranslator.zip`) in [Google Drive `Mods/`](https://drive.google.com/drive/folders/1jXnOVpIF1mL7kHcmT7eo8aCcOFgy7xcR).
@@ -136,8 +137,7 @@ See full instructions in [Other/INSTALLATION.md](Other/INSTALLATION.md).
 
 ### Option C: Modular Multi-Part Packs
 1. **Required first:** Extract `Part00_Core_PvZF_ME_v4.2.zip` into your vanilla PvZ Fusion v4.2 folder.
-2. Extract whichever mod packs you want (`Part01_Wuxuan_PvZF_ME_v4.2_Part1of5.zip`–`Part5of5.zip`, `Part02_Libra_PvZF_ME_v4.2.zip`–`Part08_Aurora_PvZF_ME_v4.2.zip`) into the same folder.
-   - Note: `Part03_Salmon` and `Part06_Loose` `.7z` archives use password **`Tproplay`**.
+2. Extract whichever mod packs you want (`Part01_Wuxuan_PvZF_ME_v4.2_Part1of5`–`Part5of5`, `Part02_Libra`–`Part08_Aurora`) into the same folder (use password **`Tproplay`** for `.7z` archives).
 3. Optional: Copy `Other/Translation/` into `BepInEx/Translation/`.
 4. Run `PlantsVsZombiesRH.exe`.
 

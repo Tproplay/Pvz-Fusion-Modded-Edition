@@ -45,7 +45,7 @@ on:
         type: boolean
         default: true
       archive_password:
-        description: "Password for header-encrypted .7z archives (Part03_Salmon, Part06_Loose); leave empty to disable"
+        description: "Password for header-encrypted .7z archives uploaded to Drive; leave empty to disable"
         required: false
         default: "Tproplay"
         type: string
@@ -190,49 +190,65 @@ jobs:
       - name: Build FusionPerfFix (when interop DLLs are available)
         run: |
           if [ -f "$STAGE_DIR/BepInEx/interop/Assembly-CSharp.dll" ] && [ -f "$STAGE_DIR/BepInEx/plugins/CustomizeLib.BepInEx.dll" ]; then
-            dotnet build Mods/FusionPerfFix/FusionPerfFix.csproj \
+            dotnet build Mods/Projects/FusionPerfFix/FusionPerfFix.csproj \
               -c Release \
               -p:GameDir="$STAGE_DIR"
-            cp Mods/FusionPerfFix/bin/Release/net6.0/FusionPerfFix.dll "$STAGE_DIR/BepInEx/plugins/FusionPerfFix.dll"
-            cp Mods/FusionPerfFix/bin/Release/net6.0/FusionPerfFix.dll "$DIST_DIR/FusionPerfFix.dll"
+            cp Mods/Projects/FusionPerfFix/bin/Release/net6.0/FusionPerfFix.dll "$STAGE_DIR/BepInEx/plugins/FusionPerfFix.dll"
+            cp Mods/Projects/FusionPerfFix/bin/Release/net6.0/FusionPerfFix.dll "$DIST_DIR/FusionPerfFix.dll"
           else
             echo "::warning::Skipping FusionPerfFix build (missing BepInEx/interop/Assembly-CSharp.dll or CustomizeLib.BepInEx.dll)."
           fi
 
-      - name: Pack and upload Full standalone zip
+      - name: Pack and upload Full standalone archive
         if: inputs.build_full
         run: |
+          EXT="zip"
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.archive_password }}" ]; then
+            EXT="7z"
+            EXTRA_ARGS+=(--encrypt-password "${{ inputs.archive_password }}")
+          fi
           python scripts/pack_release.py \
             --full \
             --version "${{ inputs.version }}" \
             --input-dir "$STAGE_DIR" \
             --output-dir "$DIST_DIR" \
-            --checksums "$CHECKSUMS_FILE"
+            --checksums "$CHECKSUMS_FILE" \
+            "${EXTRA_ARGS[@]}"
 
+          ARCHIVE="$DIST_DIR/PvZF_ME_${{ inputs.version }}.${EXT}"
           if [ "${{ inputs.upload_drive }}" = "true" ]; then
-            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}.zip" "$DRIVE_RELEASES_PATH" \
+            rclone copy "$ARCHIVE" "$DRIVE_RELEASES_PATH" \
               --drive-chunk-size=64M \
               --stats=30s
           fi
-          rm -f "$DIST_DIR/PvZF_ME_${{ inputs.version }}.zip"
+          rm -f "$ARCHIVE"
           df -h
 
-      - name: Pack and upload ModsOnly zip
+      - name: Pack and upload ModsOnly archive
         if: inputs.build_mods
         run: |
+          EXT="zip"
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.archive_password }}" ]; then
+            EXT="7z"
+            EXTRA_ARGS+=(--encrypt-password "${{ inputs.archive_password }}")
+          fi
           python scripts/pack_release.py \
             --mods \
             --version "${{ inputs.version }}" \
             --input-dir "$STAGE_DIR" \
             --output-dir "$DIST_DIR" \
-            --checksums "$CHECKSUMS_FILE"
+            --checksums "$CHECKSUMS_FILE" \
+            "${EXTRA_ARGS[@]}"
 
+          ARCHIVE="$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.${EXT}"
           if [ "${{ inputs.upload_drive }}" = "true" ]; then
-            rclone copy "$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.zip" "$DRIVE_RELEASES_PATH" \
+            rclone copy "$ARCHIVE" "$DRIVE_RELEASES_PATH" \
               --drive-chunk-size=64M \
               --stats=30s
           fi
-          rm -f "$DIST_DIR/PvZF_ME_${{ inputs.version }}_ModsOnly.zip"
+          rm -f "$ARCHIVE"
           df -h
 
       - name: Pack and upload Modular parts

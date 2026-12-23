@@ -27,8 +27,9 @@ build_release/
 
 # Game installations & builds (distributed via GitHub Releases & Google Drive)
 Build/
-Mods/4.2 Modded edition source/
-Mods/Projects/
+Mods/Mod Library/
+Mods/Projects/*
+!Mods/Projects/FusionPerfFix/
 
 # Logs and temporary files
 *.log
