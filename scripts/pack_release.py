@@ -171,7 +171,7 @@ def pack_mods_only(
                 rel_paths.append(root_file)
         if (packed_dir / "dotnet").exists():
             rel_paths.append("dotnet")
-        for sub in ["config", "patchers", "core", "plugins"]:
+        for sub in ["config", "patchers", "core", "plugins", "Translation"]:
             if (packed_dir / "BepInEx" / sub).exists():
                 rel_paths.append(f"BepInEx/{sub}")
         write_7z_from_list(out_path, packed_dir, rel_paths, encrypt_password)
@@ -187,7 +187,7 @@ def pack_mods_only(
                 zip_directory_contents(dotnet_dir, zf, "dotnet")
 
             bepinex_src = packed_dir / "BepInEx"
-            for sub in ["config", "patchers", "core", "plugins"]:
+            for sub in ["config", "patchers", "core", "plugins", "Translation"]:
                 sub_path = bepinex_src / sub
                 if sub_path.exists():
                     zip_directory_contents(sub_path, zf, f"BepInEx/{sub}")
@@ -288,7 +288,7 @@ def pack_modular(
         for root_file in ["winhttp.dll", "doorstop_config.ini", ".doorstop_version"]:
             if (packed_dir / root_file).exists():
                 rel_paths.append(root_file)
-        for sub in ["core", "patchers", "config"]:
+        for sub in ["core", "patchers", "config", "Translation"]:
             if (bepinex_dir / sub).exists():
                 rel_paths.append(f"BepInEx/{sub}")
         for f in sorted(plugins_dir.glob("*.dll"), key=lambda p: p.name.lower()):
@@ -303,7 +303,7 @@ def pack_modular(
                 rf = packed_dir / root_file
                 if rf.exists():
                     zf.write(rf, root_file)
-            for sub in ["core", "patchers", "config"]:
+            for sub in ["core", "patchers", "config", "Translation"]:
                 p = bepinex_dir / sub
                 if p.exists():
                     zip_directory_contents(p, zf, f"BepInEx/{sub}")
